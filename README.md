@@ -44,7 +44,13 @@ notice is retained.
 The PC reference code by cipherxof is deliberately not included because that
 repository does not state a license: https://github.com/cipherxof/MGS3CrouchWalk
 
-## Note on game data
+## Installation
 
-This repository contains no game data. The crouch walk animation originates from
-Metal Gear Solid: Snake Eater 3D and has to be extracted from your own copy.
+Requires a hacked PS Vita with taiHEN and Metal Gear Solid HD Collection (PCSB00118).
+
+1. Copy `mgs3cw.suprx` to `ur0:tai/`
+2. Add `ur0:tai/mgs3cw.suprx` under `*PCSB00118` in `ur0:tai/config.txt`
+3. Copy `mgs3cw.psp2arc` to `ux0:data/`
+4. Reload taiHEN plugins or reboot
+
+The archive and the plugin are attached to the releases.
