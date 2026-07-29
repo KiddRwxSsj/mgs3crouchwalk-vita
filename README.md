@@ -1,6 +1,6 @@
-# MGS3 Crouch Walk - PS Vita
+# MGS3 Crouch Walk - PsVita
 
-A port of the MGS3 Crouch Walk mod to the PS Vita HD Collection (PCSB00118).
+A port of the MGS3 Crouch Walk mod to the PsVita HD Collection (PCSB00118).
 
 **Status: work in progress, not playable yet.**
 
@@ -46,7 +46,7 @@ repository does not state a license: https://github.com/cipherxof/MGS3CrouchWalk
 
 ## Installation
 
-Requires a hacked PS Vita with taiHEN and Metal Gear Solid HD Collection (PCSB00118).
+Requires a hacked PsVita with taiHEN and Metal Gear Solid HD Collection (PCSB00118).
 
 1. Copy `mgs3cw.suprx` to `ur0:tai/`
 2. Add `ur0:tai/mgs3cw.suprx` under `*PCSB00118` in `ur0:tai/config.txt`
