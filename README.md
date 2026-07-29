@@ -1,0 +1,50 @@
+# MGS3 Crouch Walk - PS Vita
+
+A port of the MGS3 Crouch Walk mod to the PS Vita HD Collection (PCSB00118).
+
+**Status: work in progress, not playable yet.**
+
+## Credits
+
+- **cipherxof** - original mod for the PC Master Collection
+- **Zoft** - mtar research, porting the 3DS animations
+- **KiddRwxSsj** - first Vita port attempt, dump procedure
+- **DrDecki** - Vita port
+
+## What works
+
+- FIOS2 overlay: a custom PSARC archive is mounted at runtime
+- Crouch walk animation located in the 3DS build and converted to the Vita format
+- Hook on ActionSquatStill, suppressing the automatic transition to crawling
+- Playback speed control
+
+## What is missing
+
+- The animation swap does not take effect. SetMotionData and MotionPlaySequence have not been located yet.
+
+## Layout
+
+- `plugin/` - taiHEN plugin (C, VitaSDK)
+- `tools/` - Python tools for PSARC, Mtar and HPK
+- `docs/` - file format documentation and located addresses
+
+## Building
+
+Requires [VitaSDK](https://vitasdk.org).
+
+    cd plugin && make
+
+Copy `mgs3cw.suprx` to `ur0:tai/` and add it under `*PCSB00118` in `ur0:tai/config.txt`.
+
+## License
+
+MIT. The original Vita port attempt by KiddRwxSsj is also MIT licensed; the copyright
+notice is retained.
+
+The PC reference code by cipherxof is deliberately not included because that
+repository does not state a license: https://github.com/cipherxof/MGS3CrouchWalk
+
+## Note on game data
+
+This repository contains no game data. The crouch walk animation originates from
+Metal Gear Solid: Snake Eater 3D and has to be extracted from your own copy.

@@ -1,0 +1,12 @@
+*.elf
+*.velf
+*.suprx
+*.psp2arc
+*.mtar
+*.mtsq
+*.hpk
+*.dat
+*.bin
+*.toc
+config.txt
+log.txt
