@@ -1,6 +1,11 @@
+# Vita build outputs
 *.elf
 *.velf
 *.suprx
+
+# Game-owned or derived assets
+*.self
+*.psarc
 *.psp2arc
 *.mtar
 *.mtsq
@@ -8,5 +13,7 @@
 *.dat
 *.bin
 *.toc
+
+# Local configuration and logs
 config.txt
-log.txt
+*.log

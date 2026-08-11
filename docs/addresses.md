@@ -1,38 +1,31 @@
-# Located addresses (PCSB00118, EU)
+# Confirmed addresses
 
-Base address 0x81000000, code segment at file offset 0x1000.
+Target: **Metal Gear Solid 3: Snake Eater - HD Edition**, EU **PCSB00118**.
+The module base address is `0x81000000`; code begins at file offset `0x1000`.
 
-    0x810C8E04  ActionSquatStill
-    0x810C89F8  transition into crouch
-    0x810C941A  crawling
-    0x810C6F8A  standing / walking
-    0x810EFDEC  PlayerSetMotion
-    0x810AF58C  PlayerStatusCheck
-    0x810AF5AC  PlayerStatusSet (4 arguments)
-    0x810EF72C  Snake initialisation
-    0x814D8720  archive mount (app0 / ux0:data fallback)
-    0x814DFBEA  Mtar magic check
+| Address | Module-relative offset | Purpose | Status |
+| --- | ---: | --- | --- |
+| `0x810C8E04` | `0x000C8E04` | `ActionSquatStill` | Hooked by the plugin |
+| `0x810C941A` | `0x000C941A` | Native crawl handler | Used as a Thumb function pointer (`0x810C941B`) |
+| `0x810C6F8A` | `0x000C6F8A` | Standing / walking handler | Located |
+| `0x810EFDEC` | `0x000EFDEC` | PlayerSetMotion | Located, not hooked in the clean baseline |
+| `0x810AF58C` | `0x000AF58C` | PlayerStatusCheck | Located |
+| `0x810AF5AC` | `0x000AF5AC` | PlayerStatusSet | Located |
+| `0x814D8720` | `0x004D8720` | Archive mount path | Located |
 
-## Struct offsets
+## Relevant structure fields
 
-    plWork+0x30  action (function pointer)
-    plWork+0x34  motion (low 16 bits)
-    plWork+0x36  motion (high 16 bits)
-    plWork+0x3c  flag
-    work+0x98    pointer to Snake's mtar
+| Field | Meaning |
+| --- | --- |
+| `plWork + 0x30` | Current action handler pointer |
+| `plWork + 0x34` | Motion, low 16 bits |
+| `plWork + 0x36` | Motion, high 16 bits |
+| `plWork + 0x3C` | Flags |
 
-## Motion-IDs
+## Motion IDs
 
-    0   Stand
-    3   StandMoveSlow
-    4   StandMoveStalk
-    9   Ground
-    11  crouch idle
-    12  crawling
-    13  crouch with stick input
-    199 SquatMove (appended, from 3DS index 206)
+`0` Stand, `3` StandMoveSlow, `4` StandMoveStalk, `9` Ground, `11` crouch idle,
+`12` crawl, `13` crouch with stick input, `199` appended SquatMove candidate.
 
-## Mount points
-
-    /bp       mgs3_misc_eu.psp2arc, bootloader
-    /archive  mgs3_eu.psp2arc
+These values are reverse-engineering notes, not a compatibility guarantee for other
+regions or game revisions.

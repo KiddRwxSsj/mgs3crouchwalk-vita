@@ -1,50 +1,26 @@
-# File formats
+# Format notes
 
-## PSARC (.psp2arc)
+This repository contains no game data or extracted game files. The notes below are
+for analysis of files obtained from a user's own copy of the game.
 
-Sony's standard archive format, big-endian. 32 byte header:
+## PSARC (`.psp2arc`)
 
-    magic "PSAR", version u16.u16, compression "zlib",
-    toc_length u32, entry_size u32 (=30), file_count u32,
-    block_size u32 (=0x10000), flags u32
+The Vita overlay uses a PSARC container with a big-endian header. The first entry is
+the newline-delimited manifest. Archive paths are hashed with MD5, including the
+leading slash. Blocks use zlib compression or are stored uncompressed.
 
-Followed by `file_count` entries of 30 bytes each:
+## MTAR (`.mtar`)
 
-    md5(path) 16B, block_index u32, uncompressed_size 5B, offset 5B
+MTAR is a little-endian animation archive. Its header contains the bone count, entry
+count, data start, and block size. The entry table lies immediately before the data
+section and stores relative offsets and sizes for animation blobs.
 
-The first entry has a null hash and holds the manifest (newline separated path list).
-Paths are hashed including the leading slash.
-After the entries comes the block table: one u16 per block, 0 means uncompressed.
+The 3DS source variant observed during research used a 406-byte animation header at
+57 bones, whereas the Vita data uses a 292-byte header. The relationship between the
+extra header data, skeleton hierarchy, and IK has not been validated. Do not remove
+or synthesize header data without testing on the target build.
 
-## Mtar (.mtar)
+## HPK (`.hpk`)
 
-Animation archive, little-endian. 20 byte header:
-
-    magic "Mtar", bone_count u32, entry_count u32,
-    data_start u32, block_size u32
-
-Entry table at `data_start - (entry_count+1)*8`, 8 bytes each (offset, size).
-Offsets are relative to `data_start`, contiguous, with a null terminator at the end.
-
-Each blob:
-
-    [0] name hash, 24 bit   [1] flags        [2] version (=5)
-    [3] frame count         [4] header_size  [5] data size in u16 units
-    [6] bone_count          [7][8] bitmask (unclear)
-    [16..16+bones] cumulative per-bone offsets
-
-    size = align16(header_size + data_size * 2)
-    header_size = (16 + bone_count) * 4
-
-The 3DS build uses a variant with header_size 406 instead of 292 at 57 bones.
-The extra 114 bytes are two tables of bone_count bytes each: blend weights
-(default 127) and parent indices (0xFF = root).
-These bytes must NOT be stripped, otherwise the root position breaks.
-
-## HPK (cache.hpk, 3DS)
-
-    block_count u32
-    n x { checksum u32, uncompressed_size u32, compressed_size u32, data }
-
-compressed_size == 0 means uncompressed_size raw bytes follow.
-There is no padding between blocks.
+An HPK file begins with a block count, followed by block checksum, uncompressed size,
+compressed size, and data. A compressed size of zero indicates raw data.
