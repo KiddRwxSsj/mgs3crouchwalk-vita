@@ -1,84 +1,125 @@
-import struct,zlib,hashlib,sys
-cand=int(sys.argv[1])
-def unhpk(d):
-    n=struct.unpack_from("<I",d,0)[0]
-    p=4
-    out=b""
+#!/usr/bin/env python3
+"""Build or read a PSARC (.psp2arc) like the PCSB00118 archives.
+
+Usage:
+  mkarc.py build OUT ARCPATH=FILE [ARCPATH=FILE ...]
+  mkarc.py list ARCHIVE
+  mkarc.py get ARCHIVE ARCPATH OUT
+"""
+import hashlib
+import struct
+import sys
+import zlib
+
+BLOCK = 0x10000
+ENTRY = 30
+
+
+def build(files):
+    names = [p for p, _ in files]
+    for p in names:
+        if not p.startswith("/"):
+            raise SystemExit("archive paths need a leading slash")
+    payloads = [("\n".join(names)).encode()] + [d for _, d in files]
+    blocks, chunks = [], []
+    for data in payloads:
+        for i in range(0, max(len(data), 1), BLOCK):
+            raw = data[i:i + BLOCK]
+            comp = zlib.compress(raw, 9)
+            if len(comp) < len(raw):
+                blocks.append(len(comp))
+                chunks.append(comp)
+            else:
+                # Stored raw: 0 means one full block.
+                blocks.append(0 if len(raw) == BLOCK else len(raw))
+                chunks.append(raw)
+    toc = 32 + len(payloads) * ENTRY + len(blocks) * 2
+    out = bytearray(b"PSAR" + struct.pack(">HH", 1, 4) + b"zlib")
+    out += struct.pack(">IIIII", toc, ENTRY, len(payloads), BLOCK, 2)
+    bi, off = 0, toc
+    for k, data in enumerate(payloads):
+        nb = max(1, (len(data) + BLOCK - 1) // BLOCK)
+        md5 = b"\0" * 16 if k == 0 else hashlib.md5(names[k - 1].encode()).digest()
+        out += md5 + struct.pack(">I", bi) + len(data).to_bytes(5, "big") + off.to_bytes(5, "big")
+        off += sum(len(c) for c in chunks[bi:bi + nb])
+        bi += nb
+    for b in blocks:
+        out += struct.pack(">H", b)
+    for c in chunks:
+        out += c
+    return bytes(out)
+
+
+def parse(src):
+    """Return (name->index, reader) for PSARC bytes or a binary file."""
+    if isinstance(src, (bytes, bytearray)):
+        import io
+        src = io.BytesIO(src)
+
+    def rd(off, n):
+        src.seek(off)
+        return src.read(n)
+
+    head = rd(0, 32)
+    if head[:4] != b"PSAR":
+        raise ValueError("not a PSARC")
+    toc, esz, n, bsz, _flags = struct.unpack_from(">IIIII", head, 12)
+    tocb = rd(32, toc - 32)
+    ents = []
     for i in range(n):
-        if p+12>len(d): break
-        chk,us,cs=struct.unpack_from("<3I",d,p)
-        if cs==0:
-            out+=d[p+12:p+12+us]
-            p+=12+us
-            continue
-        try: out+=zlib.decompress(d[p+12:p+12+cs])
-        except Exception: pass
-        p+=12+cs
-    return out
-raw=unhpk(open("hpk/r_sna01.hpk","rb").read())
-q=raw.find(b"Mtar")
-while q>=0:
-    bo,co,ds,bl=struct.unpack_from("<4I",raw,q+4)
-    if bo==57 and co>200: break
-    q=raw.find(b"Mtar",q+1)
-bones,count,dstart,blk=struct.unpack_from("<4I",raw,q+4)
-tb3=q+dstart-(count+1)*8
-o,z=struct.unpack_from("<II",raw,tb3+cand*8)
-b=raw[q+dstart+o:q+dstart+o+z]
-h=struct.unpack_from("<16I",b,0)
-hdr=h[4]
-du=h[5]
-raw406 = len(sys.argv)>2 and sys.argv[2]=="raw"
-if raw406:
-    nb=bytearray(b)
-else:
-    nb=bytearray(b[:292])+bytearray(b[hdr:])
-if not raw406: struct.pack_into("<I",nb,16,292)
-want=((406 if raw406 else 292)+du*2+15)//16*16
-while len(nb)<want: nb.append(0)
-nb=bytes(nb[:want])
-print("kandidat "+str(cand)+": frames="+str(h[3])+" hdrsz="+str(hdr)+"->292 size="+str(len(nb)))
-m=open("006891cc_patched.mtar","rb").read()
-vb,vc,vd,vk=struct.unpack_from("<4I",m,4)
-vt=vd-(vc+1)*8
-ents=[struct.unpack_from("<II",m,vt+i*8) for i in range(vc)]
-blobs=[m[vd+x:vd+x+y] for x,y in ents]
-blobs[4]=nb
-out=bytearray(m[:vt])
-run=0
-for x in blobs:
-    out+=struct.pack("<II",run,len(x))
-    run+=len(x)
-out+=struct.pack("<II",0,0)
-for x in blobs: out+=x
-struct.pack_into("<I",out,12,vt+(vc+1)*8)
-paths=["/assets/mtar/us/006891cc.mtar"]
-files=[("\n".join(paths)+"\n").encode(),bytes(out)]
-bsz=65536
-blocks=[]
-comp=[]
-for f in files:
-    for i in range(0,len(f),bsz):
-        ch=f[i:i+bsz]
-        c=zlib.compress(ch,9)
-        if len(c)>=len(ch):
-            blocks.append(0)
-            comp.append(ch)
-        else:
-            blocks.append(len(c))
-            comp.append(c)
-N=len(files)
-toclen=32+N*30+len(blocks)*2
-res=bytearray(b"PSAR"+struct.pack(">HH",1,4)+b"zlib"+struct.pack(">IIIII",toclen,30,N,bsz,2))
-bi=0
-off=toclen
-for k,f in enumerate(files):
-    n2=(len(f)+bsz-1)//bsz
-    hh=b"\x00"*16 if k==0 else hashlib.md5(paths[k-1].encode()).digest()
-    res+=hh+struct.pack(">I",bi)+len(f).to_bytes(5,"big")+off.to_bytes(5,"big")
-    off+=sum(len(comp[bi+j]) for j in range(n2))
-    bi+=n2
-for x in blocks: res+=struct.pack(">H",x)
-for c in comp: res+=c
-open("mgs3cw.psp2arc","wb").write(bytes(res))
-print("archiv fertig: "+str(len(res))+" B")
+        e = tocb[i * esz:(i + 1) * esz]
+        ents.append((e[:16], struct.unpack(">I", e[16:20])[0],
+                     int.from_bytes(e[20:25], "big"), int.from_bytes(e[25:30], "big")))
+    bt = tocb[n * esz:]
+    btab = [struct.unpack_from(">H", bt, i)[0] for i in range(0, len(bt) - 1, 2)]
+
+    def read(k):
+        _, bi, size, off = ents[k]
+        out = bytearray()
+        while len(out) < size:
+            want = min(bsz, size - len(out))
+            cs = btab[bi]
+            if cs == 0:
+                out += rd(off, bsz)
+                off += bsz
+            else:
+                chunk = rd(off, cs)
+                off += cs
+                out += chunk if cs == want else zlib.decompress(chunk)
+            bi += 1
+        return bytes(out[:size])
+
+    names = read(0).decode().split("\n")
+    files = {}
+    for k, name in enumerate(names, 1):
+        if hashlib.md5(name.encode()).digest() != ents[k][0]:
+            raise ValueError("hash mismatch for %s" % name)
+        files[name] = k
+    return files, read
+
+
+def main(argv):
+    if len(argv) >= 3 and argv[0] == "build":
+        files = []
+        for spec in argv[2:]:
+            p, f = spec.split("=", 1)
+            files.append((p, open(f, "rb").read()))
+        data = build(files)
+        parse(data)
+        open(argv[1], "wb").write(data)
+        print("wrote %d bytes" % len(data))
+    elif len(argv) == 2 and argv[0] == "list":
+        files, read = parse(open(argv[1], "rb"))
+        for name, k in files.items():
+            print(len(read(k)), name)
+    elif len(argv) == 4 and argv[0] == "get":
+        files, read = parse(open(argv[1], "rb"))
+        open(argv[3], "wb").write(read(files[argv[2]]))
+    else:
+        print(__doc__)
+        return 2
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
