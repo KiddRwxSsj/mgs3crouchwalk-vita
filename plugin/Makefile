@@ -1,7 +1,7 @@
 TARGET = mgs3cw
 CC = arm-vita-eabi-gcc
 CFLAGS = -Wl,-q -Wall -O2 -nostartfiles -mcpu=cortex-a9 -mthumb -fno-builtin -std=gnu17
-LIBS = -ltaihen_stub -lSceIofilemgr_stub -lSceCtrl_stub -lSceLibKernel_stub -lSceCtrl_stub
+LIBS = -ltaihen_stub -lSceIofilemgr_stub -lSceCtrl_stub -lSceLibKernel_stub
 
 all: $(TARGET).suprx
 
@@ -11,7 +11,7 @@ $(TARGET).suprx: $(TARGET).velf
 $(TARGET).velf: $(TARGET).elf
 	vita-elf-create -e exports.yml $< $@
 
-$(TARGET).elf: main.c
+$(TARGET).elf: main.c pace.h
 	$(CC) $(CFLAGS) $< $(LIBS) -o $@
 
 clean:
