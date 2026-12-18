@@ -17,3 +17,4 @@
 # Local configuration and logs
 config.txt
 *.log
+log.txt
