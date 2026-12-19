@@ -3,6 +3,10 @@
 Walk or sneak while crouched in *Metal Gear Solid 3: Snake Eater HD*.
 Hold Cross to go prone and crawl as usual.
 
+<p align="center">
+  <img src="docs/assets/crouch-walk.gif" alt="MGS3 Crouch Walk gameplay" width="600">
+</p>
+
 Tested on **Metal Gear Solid HD Collection EU 1.00 (PCSB00118)** with
 Vita3K+ build 755 and its built-in taiHEN support. Physical PS Vita hardware
 and other game versions are untested. The plugin uses version-specific offsets.
