@@ -2,7 +2,9 @@
 """Synthetic fixture tests for the archive and motion tools."""
 import os
 import struct
+import subprocess
 import sys
+import tempfile
 import unittest
 import zlib
 
@@ -124,6 +126,22 @@ class ArcTests(unittest.TestCase):
         names, read = mkarc.parse(mkarc.build(files))
         for p, d in files:
             self.assertEqual(read(names[p]), d)
+
+    def test_encrypted_archive(self):
+        with self.assertRaisesRegex(ValueError, "encrypted"):
+            mkarc.parse(os.urandom(4096).replace(b"PSAR", b"xxxx"))
+
+    def test_get_reports_reason(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            arc, out = os.path.join(tmp, "a.psp2arc"), os.path.join(tmp, "out")
+            with open(arc, "wb") as f:
+                f.write(mkarc.build([("/b.bin", b"tiny")]))
+            tool = [sys.executable, "-B", mkarc.__file__, "get", arc]
+            bad = subprocess.run(tool + ["/nope", out], capture_output=True, text=True)
+            self.assertEqual(bad.returncode, 1)
+            self.assertIn("/nope is not in this archive", bad.stderr)
+            self.assertNotIn("Traceback", bad.stderr)
+            subprocess.run(tool + ["/b.bin", out], check=True)
 
 
 if __name__ == "__main__":

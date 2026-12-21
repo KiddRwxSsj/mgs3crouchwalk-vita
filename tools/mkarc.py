@@ -62,7 +62,9 @@ def parse(src):
 
     head = rd(0, 32)
     if head[:4] != b"PSAR":
-        raise ValueError("not a PSARC")
+        raise ValueError("not a PSARC archive, or still encrypted. Files copied straight "
+                         "from ux0:app are encrypted: in VitaShell press Triangle on the "
+                         "game folder, choose Open decrypted and copy the file from there")
     toc, esz, n, bsz, _flags = struct.unpack_from(">IIIII", head, 12)
     tocb = rd(32, toc - 32)
     ents = []
@@ -114,6 +116,8 @@ def main(argv):
             print(len(read(k)), name)
     elif len(argv) == 4 and argv[0] == "get":
         files, read = parse(open(argv[1], "rb"))
+        if argv[2] not in files:
+            raise ValueError("%s is not in this archive, use mgs3_eu.psp2arc from PCSB00118" % argv[2])
         open(argv[3], "wb").write(read(files[argv[2]]))
     else:
         print(__doc__)
@@ -122,4 +126,7 @@ def main(argv):
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1:]))
+    try:
+        sys.exit(main(sys.argv[1:]))
+    except (OSError, ValueError, struct.error, zlib.error, IndexError) as error:
+        sys.exit("mkarc: %s" % error)
