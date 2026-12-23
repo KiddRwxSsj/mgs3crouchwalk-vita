@@ -26,7 +26,30 @@ and other game versions are untested. The plugin uses version-specific offsets.
 Foliage and equipment can still make noise. The game retains its original
 camouflage calculation. Guard detection during quiet movement is unverified.
 
-## Build
+## Download
+
+Get the latest ZIP from [Releases](https://github.com/KiddRwxSsj/mgs3crouchwalk-vita/releases).
+The plugin is already compiled. The animation archive is generated on your PC
+from your own games, with Python 3.9 or later and no VitaSDK.
+
+You need two files:
+
+- `mgs3_eu.psp2arc` from PCSB00118, decrypted, 1,868,552,930 bytes. Files copied
+  straight from `ux0:app` are encrypted. In VitaShell press Triangle on
+  `ux0:app/PCSB00118`, choose Open decrypted and copy it from there.
+- A decrypted *Snake Eater 3D* cartridge image.
+
+Extract the ZIP, run `build.py` and select both files, or pass them as arguments:
+
+```sh
+python3 build.py "path/to/mgs3_eu.psp2arc" "path/to/MGS3D.3ds"
+```
+
+This creates `mgs3cw.psp2arc` next to `mgs3cw.suprx`. If the build says the
+archive is wrong, check that you did not pick `mgs2_eu`, `mgs2_misc_eu`,
+`mgs3_misc_eu` or `bootloader_eu`, which sit in the same folder.
+
+## Build from source
 
 Use a Bash shell with GNU Make, Python 3, `sha256sum` and
 [VitaSDK](https://vitasdk.org/). Set `VITASDK` if installed outside

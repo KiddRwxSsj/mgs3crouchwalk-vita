@@ -3,7 +3,8 @@
 ## Host tests
 
 Run `make test` with Python 3, Make and a C11 compiler. The tests use
-synthetic archive data and simulated stick values. No game files are required.
+synthetic archive data and simulated stick values. They also check that wrong,
+encrypted and cut short archives are reported. No game files are required.
 
 ## Gameplay checks
 
