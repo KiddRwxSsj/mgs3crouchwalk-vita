@@ -140,8 +140,25 @@ class ArcTests(unittest.TestCase):
             bad = subprocess.run(tool + ["/nope", out], capture_output=True, text=True)
             self.assertEqual(bad.returncode, 1)
             self.assertIn("/nope is not in this archive", bad.stderr)
+            self.assertIn("mgs3_eu.psp2arc", bad.stderr)
             self.assertNotIn("Traceback", bad.stderr)
             subprocess.run(tool + ["/b.bin", out], check=True)
+
+    def test_names_wrong_archive(self):
+        for path, label in (("/misc/mgs2_snaketale_a.mp4", "mgs2_misc_eu"), ("/misc/bp_se.dat", "mgs3_misc_eu"),
+                            ("/sounds/mgs3_bgm.at9", "bootloader_eu"), ("/assets/kms/x.kms", "MGS2 data"),
+                            ("/v2/assets/mtar/us/x.mtar", "this mod"), ("/assets/mtar/us/x.mtar", "modified"),
+                            ("/b.bin", "unknown")):
+            files, _ = mkarc.parse(mkarc.build([(path, b"x")]))
+            with self.assertRaisesRegex(ValueError, label):
+                mkarc.find(files, "/nope")
+
+    def test_cut_short(self):
+        data = mkarc.build([("/a.bin", os.urandom(200000))])
+        for size in (40, 32 + 45, len(data) - 1):
+            with self.assertRaisesRegex(ValueError, "cut short"):
+                files, read = mkarc.parse(data[:size])
+                read(files["/a.bin"])
 
 
 if __name__ == "__main__":
